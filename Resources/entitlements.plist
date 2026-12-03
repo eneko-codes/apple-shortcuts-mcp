@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Used only by a hardened build (MCPB_HARDENED=1 in scripts/pack.sh). The hardened
+	     runtime blocks every Apple event before TCC is even consulted unless this
+	     entitlement is granted, and every tool of this server is an Apple event to
+	     Shortcuts Events. -->
+	<key>com.apple.security.automation.apple-events</key>
+	<true/>
+</dict>
+</plist>
