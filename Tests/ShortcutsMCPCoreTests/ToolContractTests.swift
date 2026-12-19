@@ -106,7 +106,7 @@ struct ToolContractTests {
         let tools = ShortcutsTools(store: store)
         let handler = ShortcutsMCPServer.handler(tools: tools) { line in lines.withLock { $0.append(line) } }
         let run = """
-            {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"shortcuts_run","arguments":{"id":"sc-weather","expected_name":"MCP.Weather","input":"SECRET-INPUT","confirm":true}}}
+            {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}},"name":"shortcuts_run","arguments":{"id":"sc-weather","expected_name":"MCP.Weather","input":"SECRET-INPUT","confirm":true}}}
             """
         let reply = await handler.respond(to: run) ?? ""
         #expect(reply.contains("SECRET-OUTPUT") && reply.contains("MCP.Weather"))
@@ -126,7 +126,7 @@ struct ToolContractTests {
         }
         _ = await handler.respond(
             to: """
-                {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"shortcuts_run","arguments":{"id":"sc-weather","expected_name":"MCP.Weather","confirm":true}}}
+                {"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}},"name":"shortcuts_run","arguments":{"id":"sc-weather","expected_name":"MCP.Weather","confirm":true}}}
                 """)
         let ending = lines.withLock { $0 }.last ?? ""
         #expect(ending.contains("\"outcome\":\"failed\"") && ending.contains("ToolError.shortcutFailed"))
