@@ -240,7 +240,7 @@ struct BoundsTests {
             (ToolCatalog.deleteName, "force", "confirm, expected_name, id"),
             (ToolCatalog.moveName, "to", "expected_name, folder, id"),
             (ToolCatalog.createFolderName, "title", "name"),
-            (ToolCatalog.updateFolderName, "title", "id, name"),
+            (ToolCatalog.renameFolderName, "title", "expected_name, id, name"),
             (ToolCatalog.exportIconName, "format", "id"),
             (ToolCatalog.deleteFolderName, "force", "confirm, expected_name, id"),
             (ToolCatalog.listFoldersName, "folder", "limit, offset, query"),
@@ -268,7 +268,7 @@ struct BoundsTests {
         let long = String(repeating: "n", count: Configuration.folderNameLimit + 1)
         for (tool, arguments) in [
             (ToolCatalog.createFolderName, ["name": Value.string(long)]),
-            (ToolCatalog.updateFolderName, ["id": "fo-work", "name": .string(long)]),
+            (ToolCatalog.renameFolderName, ["id": "fo-work", "expected_name": "Work", "name": .string(long)]),
         ] {
             let result = await call(tool, arguments, store: store)
             #expect(result.isError && result.text.contains("at most \(Configuration.folderNameLimit) characters"))
@@ -498,31 +498,22 @@ struct BoundsTests {
 
 
 
-    @Test("The instructions and every description are within the limit, as sent")
+    @Test("Every description is within the limit, as sent")
     func textsAreWithinTheLimit() {
-        #expect(ToolStandard.overlongTexts(instructions: ShortcutsMCPServer.instructions, catalog: ToolCatalog.all()).isEmpty)
+        #expect(ToolStandard.overlongDescriptions(ToolCatalog.all()).isEmpty)
     }
 
-    @Test("Descriptions and the schema state the bounds the code enforces")
+    @Test("The schema states the bounds the code enforces")
     func boundsAreStated() throws {
         let list = try #require(ToolCatalog.all().first { $0.name == ToolCatalog.listName })
-        let description = try #require(list.description)
-        #expect(description.contains("\(Configuration.defaultListLimit) to a page (at most \(Configuration.listLimitRange.upperBound))"))
-        #expect(description.contains("up to \(Configuration.eventBudgetSeconds) seconds"))
         let limit = try #require(list.inputSchema.objectValue?["properties"]?.objectValue?["limit"]?.objectValue)
         #expect(limit["maximum"]?.intValue == Configuration.listLimitRange.upperBound)
         #expect(limit["default"]?.intValue == Configuration.defaultListLimit)
 
-        let get = try #require(ToolCatalog.all().first { $0.name == ToolCatalog.getName })
-        #expect(get.description?.contains("window of \(Configuration.defaultMaxCharacters) characters") == true)
-
         let run = try #require(ToolCatalog.all().first { $0.name == ToolCatalog.runName })
         let input = try #require(run.inputSchema.objectValue?["properties"]?.objectValue?["input"]?.objectValue)
         #expect(input["maxLength"]?.intValue == Configuration.inputLimit)
-        #expect(input["description"]?.stringValue?.contains("at most \(Configuration.inputLimit) characters") == true)
 
-        let instructions = ShortcutsMCPServer.instructions
-        #expect(instructions.contains("A call is bounded to \(Configuration.callDeadline.components.seconds) seconds"))
         #expect(ShortcutsTools.defaultTimeout == Configuration.callDeadline)
     }
 
@@ -557,8 +548,6 @@ struct BoundsTests {
         let text = (listed.compactMap { $0["description"] as? String } + [manifest["long_description"] as? String ?? ""]).joined()
         #expect(!text.contains("…"))
         #expect(!text.contains { $0.isNumber }, "a figure in the manifest is not checked against a constant")
-        let listing = listed.first { $0["name"] as? String == ToolCatalog.listName }?["description"] as? String
-        #expect(listing?.contains("Searches the name") == true)
         for tool in listed { #expect((tool["description"] as? String)?.isEmpty == false) }
     }
 

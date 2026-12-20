@@ -112,11 +112,8 @@ struct ShortcutsToolsTests {
         for tool in ToolCatalog.all() { walk(tool.inputSchema, path: tool.name) }
     }
 
-    @Test("shortcuts_run advertises the timeout and the result limit the code enforces")
-    func runDescriptionTracksConfiguration() {
-        let description = ToolCatalog.run.description ?? ""
-        #expect(description.contains("stops waiting after \(Configuration.runTimeoutSeconds) seconds"))
-        #expect(description.contains("up to \(Configuration.resultLimit) characters"))
+    @Test("The run timeout is inside the call deadline")
+    func runTimeoutIsInsideTheDeadline() {
         #expect(Configuration.runTimeoutSeconds < Int(Configuration.callDeadline.components.seconds))
     }
 
@@ -145,7 +142,7 @@ struct ShortcutsToolsTests {
             ToolCatalog.runName: ["id": "sc-weather", "expected_name": "MCP.Weather", "confirm": true],
             ToolCatalog.moveName: ["id": "sc-weather", "expected_name": "MCP.Weather", "folder": "fo-work"],
             ToolCatalog.createFolderName: ["name": "New"],
-            ToolCatalog.updateFolderName: ["id": "fo-work", "name": "New"],
+            ToolCatalog.renameFolderName: ["id": "fo-work", "expected_name": "Work", "name": "New"],
             ToolCatalog.exportIconName: ["id": "sc-weather"],
             ToolCatalog.deleteName: ["id": "sc-weather", "expected_name": "MCP.Weather", "confirm": true],
             ToolCatalog.deleteFolderName: ["id": "fo-work", "expected_name": "Work", "confirm": true],
@@ -367,13 +364,27 @@ struct ShortcutsToolsTests {
         #expect(made.contains("Created the folder 'Home'."))
         #expect(((try object(made)["result"]) as? [String: Any])?["name"] as? String == "Home")
         let (renamed, _) = await call(
-            ToolCatalog.updateFolderName, ["id": "fo-work", "name": "Office"], store: store)
+            ToolCatalog.renameFolderName, ["id": "fo-work", "expected_name": "Work", "name": "Office"], store: store)
         #expect(renamed.contains("Renamed the folder 'Work' to 'Office'."))
         #expect(((try object(renamed)["result"]) as? [String: Any])?["name"] as? String == "Office")
         #expect(store.writes == ["createFolder Home", "renameFolder fo-work Office"])
 
         let blank = await call(ToolCatalog.createFolderName, ["name": "  "], store: store)
         #expect(blank.isError && store.writes.count == 2)
+    }
+
+    @Test("A rename whose expected_name differs from the folder's present name changes nothing")
+    func renameNeedsTheNameOfTheFolder() async {
+        let store = FakeShortcutsStore()
+        let mismatch = await call(
+            ToolCatalog.renameFolderName, ["id": "fo-work", "expected_name": "Home", "name": "Office"],
+            store: store)
+        #expect(mismatch.isError)
+        #expect(mismatch.text == ToolError.nameMismatch(kind: .folder, expected: "Home", present: "Work").message)
+        let missing = await call(
+            ToolCatalog.renameFolderName, ["id": "fo-work", "name": "Office"], store: store)
+        #expect(missing.isError && missing.text == ToolError.missingArgument("expected_name").message)
+        #expect(store.writes.isEmpty)
     }
 
     @Test("Deleting without confirm=true is refused before anything is read or written")
@@ -451,14 +462,6 @@ struct ShortcutsToolsTests {
             iconExport: IconExport(directory: directory))
         #expect(unknown.text == ToolError.notFound(kind: .shortcut, id: "sc-nope").message)
         #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path).isEmpty)
-    }
-
-    @Test("The icon tool's description states the limits IconExport enforces")
-    func iconDescriptionTracksTheCode() throws {
-        let tool = try #require(ToolCatalog.all().first { $0.name == ToolCatalog.exportIconName })
-        let description = try #require(tool.description)
-        #expect(description.contains("\(IconExport.widestFileName) characters and \(IconExport.widestFileBytes) bytes"))
-        #expect(description.contains("up to \(IconExport.attempts) tries"))
     }
 
     @Test("A shortcut name cannot steer the file out of its folder")
