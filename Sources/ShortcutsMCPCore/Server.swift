@@ -3,7 +3,7 @@ import Foundation
 public enum ShortcutsMCPServer {
 
     public static let name = "apple-shortcuts-mcp"
-    public static let version = "2.0.0"
+    public static let version = "2.0.1"
 
     public static func run(store: any ShortcutsStore = EventShortcutsStore()) async {
         Diagnostics.started(version: version)
