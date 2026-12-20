@@ -8,7 +8,7 @@ Not affiliated with or endorsed by Apple Inc.
 
 ## Names
 
-Every tool takes the id of a shortcut or a folder, and every result and receipt shows the name beside each id. Running, moving and deleting a shortcut and deleting a folder also take `expected_name`, the name the caller believes the object has. The call reads the present name first, and when it differs it runs and changes nothing and answers with both names; letter case and surrounding spaces are ignored, nothing else. The result of a run says which shortcut ran, by name and id.
+Every tool takes the id of a shortcut or a folder, and every result and receipt shows the name beside each id. Running, moving and deleting a shortcut and renaming or deleting a folder also take `expected_name`, the name the caller believes the object has. The call reads the present name first, and when it differs it runs and changes nothing and answers with both names; letter case and surrounding spaces are ignored, nothing else. The result of a run says which shortcut ran, by name and id.
 
 ## Tools
 
@@ -22,7 +22,8 @@ Results are JSON with the dictionary's own names: `id`, `name`, `subtitle`, `fol
 | `shortcuts_list_folders` | Lists folders (id, name), 50 to a page, at most 100. |
 | `shortcuts_run` | Runs one shortcut through Shortcuts Events, in the background and without opening the Shortcuts app. Requires `expected_name` and `confirm=true`. This server cannot know what a shortcut does and cannot undo it. The call stops waiting after 150 seconds, which does not stop the shortcut. |
 | `shortcuts_move` | Sets a shortcut's folder, reads it back and fails if it is not there. Requires `expected_name`. |
-| `shortcuts_create_folder`, `shortcuts_update_folder` | Make and rename a folder, read back. |
+| `shortcuts_create_folder` | Makes a folder, read back. |
+| `shortcuts_rename_folder` | Renames a folder, read back. Requires `expected_name`. |
 | `shortcuts_export_icon` | Saves a shortcut's icon as a TIFF file directly in `~/Downloads`, adding a number when the name is taken. |
 | `shortcuts_delete`, `shortcuts_delete_folder` | Delete, require `expected_name` and `confirm=true`, and check the object is gone. A folder must be empty: one that still holds shortcuts is refused with their count. |
 

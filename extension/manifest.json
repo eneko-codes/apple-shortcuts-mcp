@@ -34,47 +34,47 @@
   "tools": [
     {
       "name": "shortcuts_status",
-      "description": "Checks whether this server may control Shortcuts, without sending an Apple event or raising a dialog, and says what to enable when it may not."
+      "description": "Reports whether this server may control the Shortcuts app."
     },
     {
       "name": "shortcuts_list",
-      "description": "Lists shortcuts a page at a time with id, name, subtitle, folder, color, acceptsInput and actionCount. Searches the name and filters by folder."
+      "description": "Lists shortcuts of the Shortcuts library, optionally by name or folder."
     },
     {
       "name": "shortcuts_get",
-      "description": "Reads one shortcut by id: id, name, subtitle, folder, color, acceptsInput and actionCount, whole."
+      "description": "Reads one shortcut of the Shortcuts library."
     },
     {
       "name": "shortcuts_list_folders",
-      "description": "Lists the folders of the Shortcuts library a page at a time with id and name."
+      "description": "Lists the folders of the Shortcuts library, optionally by name."
     },
     {
       "name": "shortcuts_run",
-      "description": "Runs one shortcut in the background and returns its output with the name of the shortcut that ran. Requires expected_name, the shortcut's present name, and confirm=true."
+      "description": "Runs one shortcut of the Shortcuts library, optionally with text as its input."
     },
     {
       "name": "shortcuts_move",
-      "description": "Moves one shortcut into a folder and reads it back. Requires expected_name, the shortcut's present name."
+      "description": "Moves one shortcut of the Shortcuts library into a folder."
     },
     {
       "name": "shortcuts_create_folder",
-      "description": "Makes a new, empty folder and reads it back."
+      "description": "Creates an empty folder in the Shortcuts library."
     },
     {
-      "name": "shortcuts_update_folder",
-      "description": "Renames one folder and reads it back."
+      "name": "shortcuts_rename_folder",
+      "description": "Renames one folder of the Shortcuts library."
     },
     {
       "name": "shortcuts_export_icon",
-      "description": "Saves a shortcut's icon as a TIFF file in Downloads, never over an existing file."
+      "description": "Saves the icon of one shortcut as a TIFF file in the Downloads folder."
     },
     {
       "name": "shortcuts_delete",
-      "description": "Deletes one shortcut and checks that it is gone. Requires expected_name, the shortcut's present name, and confirm=true."
+      "description": "Deletes one shortcut from the Shortcuts library."
     },
     {
       "name": "shortcuts_delete_folder",
-      "description": "Deletes one empty folder and checks that it is gone. Requires expected_name, the folder's present name, and confirm=true."
+      "description": "Deletes one empty folder from the Shortcuts library."
     }
   ],
   "compatibility": {

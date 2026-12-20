@@ -98,7 +98,7 @@ public struct ShortcutsTools: ToolHandler {
         case ToolCatalog.runName: return try await runShortcut(arguments)
         case ToolCatalog.moveName: return try await move(arguments)
         case ToolCatalog.createFolderName: return try await createFolder(arguments)
-        case ToolCatalog.updateFolderName: return try await updateFolder(arguments)
+        case ToolCatalog.renameFolderName: return try await renameFolder(arguments)
         case ToolCatalog.exportIconName: return try await exportIcon(arguments)
         case ToolCatalog.deleteName: return try await delete(arguments)
         case ToolCatalog.deleteFolderName: return try await deleteFolder(arguments)
@@ -214,7 +214,7 @@ public struct ShortcutsTools: ToolHandler {
         let from = before.folder.map { "the folder \(quoted($0.name))" } ?? "the top level"
         return ToolReply(
             format.receipt(
-                "Moved the shortcut \(quoted(moved.name)) from \(from) to the folder \(quoted(destination.name)).",
+                "Moved the shortcut \(quoted(moved.name)) from \(from) to the folder \(quoted(destination.name)). This server cannot move it back to the top level.",
                 shortcut: moved),
             objects: [object(moved), object(destination)])
     }
@@ -237,12 +237,14 @@ public struct ShortcutsTools: ToolHandler {
             objects: [object(folder)])
     }
 
-    private func updateFolder(_ arguments: Arguments) async throws -> ToolReply {
+    private func renameFolder(_ arguments: Arguments) async throws -> ToolReply {
         let identifier = try arguments.requiredString("id")
+        let expected = try arguments.expectedName()
         let name = try boundedFolderName(arguments)
         try requireAvailable()
         let before = try await store.folder(id: identifier, timeBudgetSeconds: budget)
         concerning(object(before))
+        try requireName(expected, is: before.name, kind: .folder)
         let folder = try await store.renameFolder(id: identifier, to: name, timeBudgetSeconds: budget)
         return ToolReply(
             format.receipt(
