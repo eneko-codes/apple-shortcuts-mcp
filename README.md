@@ -8,7 +8,7 @@ Not affiliated with or endorsed by Apple Inc.
 
 ## Names
 
-Every tool takes the id of a shortcut or a folder, and every result and receipt shows the name beside each id. Running, moving and deleting a shortcut and renaming or deleting a folder also take `expected_name`, the name the caller believes the object has. The call reads the present name first, and when it differs it runs and changes nothing and answers with both names; letter case and surrounding spaces are ignored, nothing else. The result of a run says which shortcut ran, by name and id.
+Every tool that reads or changes one shortcut or folder takes its id, and every result and receipt shows the name beside each id. Running, moving and deleting a shortcut and renaming or deleting a folder also take `expected_name`, the name the caller believes the object has. The call reads the present name first, and when it differs it runs and changes nothing and answers with both names; letter case and surrounding spaces are ignored, nothing else. The result of a run says which shortcut ran, by name and id.
 
 ## Tools
 
