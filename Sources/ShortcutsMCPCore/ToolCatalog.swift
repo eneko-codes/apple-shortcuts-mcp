@@ -2,6 +2,8 @@ import Foundation
 
 public enum ToolCatalog {
 
+    static let prefix = "shortcuts"
+
     public static let statusName = "shortcuts_status"
     public static let listName = "shortcuts_list"
     public static let getName = "shortcuts_get"
@@ -16,6 +18,7 @@ public enum ToolCatalog {
 
     public static func all() -> [Tool] {
         [
+            ChosenFolders.tool(prefix: prefix),
             status, list, get, listFolders, run, move, createFolder, renameFolder,
             exportIcon, delete, deleteFolder,
         ]
@@ -85,7 +88,7 @@ public enum ToolCatalog {
     static let status = Tool(
         name: statusName,
         title: "Shortcuts permission status",
-        description: "Reports whether this server may control the Shortcuts app.",
+        description: "Reports whether this server may control the Shortcuts app, and the folders the person chose.",
         inputSchema: object(properties: [:]),
         annotations: readOnly, effect: .read, on: "application")
 
@@ -197,7 +200,7 @@ public enum ToolCatalog {
     static let exportIcon = Tool(
         name: exportIconName,
         title: "Save a shortcut's icon",
-        description: "Saves the icon of one shortcut as a TIFF file in the Downloads folder.",
+        description: "Saves the icon of one shortcut as a TIFF file in the chosen folder.",
         inputSchema: object(properties: ["id": shortcutID], required: ["id"]),
         annotations: .init(
             readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false),

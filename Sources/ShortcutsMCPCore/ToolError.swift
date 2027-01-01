@@ -32,6 +32,8 @@ public enum ToolError: Error, Equatable {
     case folderNotEmpty(count: Int)
     case blankArgument(String)
     case iconNotExported(reason: String)
+    case noFolderChosen
+    case folderRefused(String)
     case storeFailure(String)
 
     static let detailWidth = 500
@@ -192,6 +194,12 @@ public enum ToolError: Error, Equatable {
 
         case .iconNotExported(let reason):
             return "The icon was read but not saved: \(Self.clipped(reason))"
+
+        case .noFolderChosen:
+            return ChosenFolders.noneChosen(prefix: ToolCatalog.prefix)
+
+        case .folderRefused(let refusal):
+            return "The icon was read but not saved. \(refusal)"
 
         case .storeFailure(let detail):
             return "Shortcuts returned an error: \(Self.clipped(detail))"

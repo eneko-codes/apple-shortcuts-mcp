@@ -3,7 +3,7 @@ import Foundation
 public enum ShortcutsMCPServer {
 
     public static let name = "apple-shortcuts-mcp"
-    public static let version = "2.0.1"
+    public static let version = "3.0.0"
 
     public static func run(store: any ShortcutsStore = EventShortcutsStore()) async {
         Diagnostics.started(version: version)
@@ -15,6 +15,6 @@ public enum ShortcutsMCPServer {
     ) -> MCPHandler {
         MCPHandler(
             name: name, version: version,
-            catalog: ToolCatalog.all(), tools: tools, log: log)
+            catalog: ToolCatalog.all(), tools: FolderChoosing(tools, server: name), log: log)
     }
 }

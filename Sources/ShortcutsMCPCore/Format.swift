@@ -283,7 +283,7 @@ public struct Format: Sendable {
         return low
     }
 
-    public func status(_ availability: ShortcutsAvailability, binaryPath: String) -> String {
+    public func status(_ availability: ShortcutsAvailability, binaryPath: String, folders: ChosenFolders = .shared) -> String {
         let headline: String
         switch availability {
         case .ready: headline = "Shortcuts automation: GRANTED."
@@ -301,6 +301,7 @@ public struct Format: Sendable {
             ("run timeout", "\(Configuration.runTimeoutSeconds) s"),
             ("result limit", "\(Configuration.resultLimit) characters"),
         ])
+        text += "\n\n" + folders.summary + " \(ToolCatalog.prefix)\(ChosenFolders.toolSuffix) lets the person choose one."
         if availability != .ready {
             text += "\n\n" + ToolError.availabilityMessage(availability)
         }

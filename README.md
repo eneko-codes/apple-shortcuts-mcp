@@ -16,7 +16,8 @@ Results are JSON with the dictionary's own names: `id`, `name`, `subtitle`, `fol
 
 | Tool | What it does |
 |---|---|
-| `shortcuts_status` | Checks whether this server may control Shortcuts, by asking macOS without sending an Apple event or raising a dialog. It reads no shortcuts and runs nothing. |
+| `shortcuts_status` | Checks whether this server may control Shortcuts, by asking macOS without sending an Apple event or raising a dialog, and names the folders you chose. It reads no shortcuts and runs nothing. |
+| `shortcuts_choose_folder` | Opens the macOS folder panel, where you choose the folders the server may use. |
 | `shortcuts_list` | Lists shortcuts, 25 shortcuts to a page, at most 50, in the order Shortcuts Events keeps them. `query` matches the name only and `folder` is a folder id; both are `whose` clauses answered by Shortcuts Events. Reading a page takes up to 60 seconds. |
 | `shortcuts_get` | Reads one shortcut by id. macOS exposes no way to read the actions inside a shortcut. |
 | `shortcuts_list_folders` | Lists folders (id, name), 50 to a page, at most 100. |
@@ -24,12 +25,14 @@ Results are JSON with the dictionary's own names: `id`, `name`, `subtitle`, `fol
 | `shortcuts_move` | Sets a shortcut's folder, reads it back and fails if it is not there. Requires `expected_name`. |
 | `shortcuts_create_folder` | Makes a folder, read back. |
 | `shortcuts_rename_folder` | Renames a folder, read back. Requires `expected_name`. |
-| `shortcuts_export_icon` | Saves a shortcut's icon as a TIFF file directly in `~/Downloads`, adding a number when the name is taken. |
+| `shortcuts_export_icon` | Saves a shortcut's icon as a TIFF file directly in the folder you chose last, adding a number when the name is taken. |
 | `shortcuts_delete`, `shortcuts_delete_folder` | Delete, require `expected_name` and `confirm=true`, and check the object is gone. A folder must be empty: one that still holds shortcuts is refused with their count. |
 
 ## What it reaches
 
-The server runs inside the App Sandbox with the entitlements in `Resources/entitlements.plist`: `com.apple.security.scripting-targets` for Shortcuts Events with the access groups `com.apple.shortcuts.run` and `com.apple.shortcuts.organize`, write access to the Downloads folder for `shortcuts_export_icon`, and its log folder. It cannot open your other files or use the network. A shortcut it runs is not limited by this sandbox.
+The server runs inside the App Sandbox with the entitlements in `Resources/entitlements.plist`: `com.apple.security.scripting-targets` for Shortcuts Events with the access groups `com.apple.shortcuts.run` and `com.apple.shortcuts.organize`, `com.apple.security.files.user-selected.read-write` with `com.apple.security.files.bookmarks.app-scope` for the folders you choose, and its log folder. It cannot open your other files or use the network. A shortcut it runs is not limited by this sandbox.
+
+No folder of yours is written into its code or its entitlements. `shortcuts_export_icon` saves in the folder you chose last, in the macOS folder panel that `shortcuts_choose_folder` opens; until you choose one it saves nothing and says so. A chosen folder is open to the server with everything inside it, so choose the narrowest one that serves. The choice is kept in the server's own sandbox container as a security-scoped bookmark and holds after a restart. To withdraw every choice, delete `chosen-folders.plist` from `~/Library/Containers/codes.eneko.apple-shortcuts-mcp/Data/Library/Application Support` and restart Claude.
 
 macOS asks once, the first time a tool sends Shortcuts Events an Apple event, whether the server may control it; the answer is under System Settings → Privacy & Security → Automation → `apple-shortcuts-mcp` → Shortcuts Events. `shortcuts_status` never raises the dialog, and it cannot say granted or denied while Shortcuts Events is not running.
 
