@@ -44,7 +44,7 @@ Every call of every tool is logged, reads included, to `~/Library/Logs/codes.ene
 
 ### Requirements
 
-- macOS 27.0 or later
+- macOS 27.3 or later
 - Swift 6.0 or later (Xcode 27 ships it)
 - A code signing identity. Ad-hoc works, but every rebuild then asks for permission again.
 
