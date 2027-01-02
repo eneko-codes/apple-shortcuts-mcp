@@ -88,7 +88,8 @@ public struct ShortcutsTools: ToolHandler {
         }
 
         if parameters.name == ToolCatalog.statusName {
-            return ToolReply(format.status(store.availability(), binaryPath: Self.binaryPath), objects: [])
+            return ToolReply(format.status(
+                store.availability(), binaryPath: Self.binaryPath, folders: iconExport.folders), objects: [])
         }
 
         switch parameters.name {
@@ -255,10 +256,11 @@ public struct ShortcutsTools: ToolHandler {
     private func exportIcon(_ arguments: Arguments) async throws -> ToolReply {
         let identifier = try arguments.requiredString("id")
         try requireAvailable()
+        let directory = try iconExport.destination()
         let record = try await store.shortcut(id: identifier, timeBudgetSeconds: budget)
         concerning(object(record))
         let data = try await store.icon(ofShortcut: identifier, timeBudgetSeconds: budget)
-        let url = try iconExport.write(data, forShortcutNamed: record.name)
+        let url = try iconExport.write(data, forShortcutNamed: record.name, in: directory)
         return ToolReply(
             format.exported(
                 "Saved the icon of the shortcut \(quoted(record.name)).", path: url.path, bytes: data.count),

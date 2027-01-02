@@ -17,7 +17,7 @@ struct ShortcutsToolsTests {
         _ name: String, _ arguments: [String: Value] = [:],
         store: FakeShortcutsStore = FakeShortcutsStore(),
         timeout: Duration = ShortcutsTools.defaultTimeout,
-        iconExport: IconExport = IconExport()
+        iconExport: IconExport = IconExport(folders: ChosenFolders(paths: [], canWrite: true))
     ) async -> (text: String, isError: Bool) {
         let result = await Self.fullCall(name, arguments, store: store, timeout: timeout, iconExport: iconExport)
         return (result.text, result.isError)
@@ -27,7 +27,7 @@ struct ShortcutsToolsTests {
         _ name: String, _ arguments: [String: Value] = [:],
         store: FakeShortcutsStore = FakeShortcutsStore(),
         timeout: Duration = ShortcutsTools.defaultTimeout,
-        iconExport: IconExport = IconExport()
+        iconExport: IconExport = IconExport(folders: ChosenFolders(paths: [], canWrite: true))
     ) async -> (text: String, isError: Bool, failure: String?, objects: [TouchedObject]) {
         let tools = ShortcutsTools(store: store, timeout: timeout, iconExport: iconExport)
         let result = await tools.handle(.init(name: name, arguments: arguments))
@@ -66,7 +66,7 @@ struct ShortcutsToolsTests {
         ]
         let deletes: Set = [ToolCatalog.deleteName, ToolCatalog.deleteFolderName]
         let catalog = ToolCatalog.all()
-        #expect(catalog.count == 11, "a new tool needs its marking checked here")
+        #expect(catalog.count == 12, "a new tool needs its marking checked here")
         for tool in catalog {
             let isRun = tool.name == ToolCatalog.runName
             #expect(tool.annotations.readOnlyHint == reads.contains(tool.name), "\(tool.name)")
@@ -147,7 +147,7 @@ struct ShortcutsToolsTests {
             ToolCatalog.deleteName: ["id": "sc-weather", "expected_name": "MCP.Weather", "confirm": true],
             ToolCatalog.deleteFolderName: ["id": "fo-work", "expected_name": "Work", "confirm": true],
         ]
-        #expect(arguments.count == ToolCatalog.all().count - 1)
+        #expect(arguments.count == ToolCatalog.all().count - 2)
         for state in [ShortcutsAvailability.automationDenied, .notInstalled] {
             let store = FakeShortcutsStore(state: state)
             for (tool, values) in arguments {
@@ -426,11 +426,11 @@ struct ShortcutsToolsTests {
         #expect(gone.isError && store.writes.count == 2)
     }
 
-    @Test("The icon is saved as TIFF in the given folder, never over a file that exists")
+    @Test("The icon is saved as TIFF in the folder chosen last, never over a file that exists")
     func iconExport() async throws {
         let directory = try Self.scratchDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
-        let export = IconExport(directory: directory)
+        let export = IconExport(folders: ChosenFolders(paths: [directory.path], canWrite: true))
         let store = FakeShortcutsStore()
         var paths: [String] = []
         for _ in 0..<3 {
@@ -454,14 +454,43 @@ struct ShortcutsToolsTests {
         let missing = directory.appendingPathComponent("not-there", isDirectory: true)
         let unwritable = await call(
             ToolCatalog.exportIconName, ["id": "sc-weather"], store: store,
-            iconExport: IconExport(directory: missing))
+            iconExport: IconExport(folders: ChosenFolders(paths: [missing.path], canWrite: true)))
         #expect(unwritable.isError && unwritable.text.hasPrefix("The icon was read but not saved: "))
 
         let unknown = await call(
             ToolCatalog.exportIconName, ["id": "sc-nope"], store: store,
-            iconExport: IconExport(directory: directory))
+            iconExport: IconExport(folders: ChosenFolders(paths: [directory.path], canWrite: true)))
         #expect(unknown.text == ToolError.notFound(kind: .shortcut, id: "sc-nope").message)
         #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path).isEmpty)
+    }
+
+    @Test("With no folder chosen nothing is read or saved, and the error and the status name the tool that opens the panel")
+    func iconExportWithoutAFolder() async {
+        let store = FakeShortcutsStore()
+        let refused = await call(ToolCatalog.exportIconName, ["id": "sc-weather"], store: store)
+        #expect(refused.isError && refused.text == ChosenFolders.noneChosen(prefix: "shortcuts"))
+        #expect(store.budgets.isEmpty)
+        let status = await call(ToolCatalog.statusName, store: store)
+        #expect(status.text.contains("No folder is chosen yet") && status.text.contains("shortcuts_choose_folder"))
+        let chosen = await call(
+            ToolCatalog.statusName, store: store,
+            iconExport: IconExport(folders: ChosenFolders(paths: ["/Users/user/Work"], canWrite: true)))
+        #expect(chosen.text.contains("can read and write the folders the person chose: /Users/user/Work."))
+    }
+
+    @Test("A chosen folder that macOS refuses to write in is reported as that, and not asked for again")
+    func iconExportIntoALockedFolder() async throws {
+        let directory = try Self.scratchDirectory()
+        defer {
+            chflags(directory.path, 0)
+            try? FileManager.default.removeItem(at: directory)
+        }
+        #expect(chflags(directory.path, UInt32(UF_IMMUTABLE)) == 0)
+        let (text, isError) = await call(
+            ToolCatalog.exportIconName, ["id": "sc-weather"], store: FakeShortcutsStore(),
+            iconExport: IconExport(folders: ChosenFolders(paths: [directory.path], canWrite: true)))
+        #expect(isError && text.hasPrefix("The icon was read but not saved. macOS refused access to"), "\(text)")
+        #expect(!text.contains("shortcuts_choose_folder"))
     }
 
     @Test("A shortcut name cannot steer the file out of its folder")
