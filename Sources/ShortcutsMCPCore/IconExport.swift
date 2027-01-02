@@ -1,15 +1,19 @@
 import Foundation
 
 public struct IconExport: Sendable {
-    public static let downloads = UserHome.url.appendingPathComponent("Downloads", isDirectory: true)
     public static let widestFileName = 100
     public static let widestFileBytes = 200
     static let attempts = 1_000
 
-    public let directory: URL
+    public let folders: ChosenFolders
 
-    public init(directory: URL = IconExport.downloads) {
-        self.directory = directory
+    public init(folders: ChosenFolders = .shared) {
+        self.folders = folders
+    }
+
+    func destination() throws -> URL {
+        guard let directory = folders.destination else { throw ToolError.noFolderChosen }
+        return directory
     }
 
     static func stem(for shortcutName: String) -> String {
@@ -24,15 +28,19 @@ public struct IconExport: Sendable {
         return bounded.isEmpty ? "shortcut" : bounded
     }
 
-    public func write(_ data: Data, forShortcutNamed name: String) throws -> URL {
+    func write(_ data: Data, forShortcutNamed name: String, in directory: URL) throws -> URL {
         let stem = Self.stem(for: name)
         for attempt in 1...Self.attempts {
             let suffix = attempt == 1 ? "" : " \(attempt)"
             let url = directory.appendingPathComponent("\(stem) icon\(suffix).tiff")
             let descriptor = open(url.path, O_WRONLY | O_CREAT | O_EXCL, 0o644)
             if descriptor < 0 {
-                if errno == EEXIST { continue }
-                throw ToolError.iconNotExported(reason: String(cString: strerror(errno)))
+                let code = errno
+                if code == EEXIST { continue }
+                if code == EPERM {
+                    throw ToolError.folderRefused(folders.refusal(path: url.path, prefix: ToolCatalog.prefix))
+                }
+                throw ToolError.iconNotExported(reason: String(cString: strerror(code)))
             }
             let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
             do {
