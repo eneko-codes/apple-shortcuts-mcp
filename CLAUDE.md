@@ -12,9 +12,9 @@ Everything is an Apple event to `com.apple.shortcuts.events`, the faceless helpe
 
 ## Names
 
-- **`expected_name` is the present full name** of the shortcut or folder. `shortcuts_run`, `shortcuts_move`, `shortcuts_delete` and `shortcuts_delete_folder` read the object first (`ShortcutsTools.named`), refuse a mismatch with both names and send nothing. The confirmation check comes first, before any read.
+- **`expected_name` is the present full name** of the shortcut or folder. `shortcuts_run`, `shortcuts_move`, `shortcuts_delete`, `shortcuts_rename_folder` and `shortcuts_delete_folder` read the object first, refuse a mismatch with both names and send nothing. The confirmation check comes first, before any read.
 - **A run says which shortcut ran** (`Format.runResult`), and the log names it by name and id. `CallRecord` takes names only from `expected_name` and from the objects a tool returns, so the input and the output of a shortcut never reach the log: keep it that way.
-- **`shortcuts_move` declares `unconfirmedBecause`.** It is an ordinary edit that can be undone by moving again, except back to the top level, which the description says.
+- **`shortcuts_move` declares `unconfirmedBecause`.** It is an ordinary edit that can be undone by moving again, except back to the top level, which the receipt says.
 
 ## Limits
 
