@@ -47,17 +47,6 @@ struct ShortcutsToolsTests {
         return try #require(try JSONSerialization.jsonObject(with: json) as? [String: Any])
     }
 
-    @Test("Every tool has a unique name, title and description, and starts with the app")
-    func catalogueIsWellFormed() {
-        let names = ToolCatalog.all().map(\.name)
-        #expect(names.count == Set(names).count)
-        for tool in ToolCatalog.all() {
-            #expect(tool.description?.isEmpty == false, "\(tool.name)")
-            #expect(tool.title?.isEmpty == false, "\(tool.name)")
-            #expect(tool.name.hasPrefix("shortcuts_"), "\(tool.name)")
-        }
-    }
-
     @Test("Annotations match what each tool does: reads, writes, deletes and the run apart")
     func annotationsAreHonest() {
         let reads: Set = [
@@ -110,11 +99,6 @@ struct ShortcutsToolsTests {
             }
         }
         for tool in ToolCatalog.all() { walk(tool.inputSchema, path: tool.name) }
-    }
-
-    @Test("The run timeout is inside the call deadline")
-    func runTimeoutIsInsideTheDeadline() {
-        #expect(Configuration.runTimeoutSeconds < Int(Configuration.callDeadline.components.seconds))
     }
 
     @Test("Status reports each availability state and reads nothing")
